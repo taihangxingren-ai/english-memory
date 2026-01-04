@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#667eea">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="EngMemory">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.svg">
+  <title>English Memory</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 16px;
+      padding-top: env(safe-area-inset-top, 16px);
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    .container { max-width: 500px; margin: 0 auto; }
+    header { text-align: center; color: white; margin-bottom: 20px; }
+    header h1 { font-size: 1.8rem; margin-bottom: 6px; }
+    header p { opacity: 0.9; font-size: 0.9rem; }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+    .card h2 { color: #333; margin-bottom: 14px; font-size: 1.1rem; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat { text-align: center; padding: 12px 8px; background: #f8f9fa; border-radius: 12px; }
+    .stat-value { font-size: 1.5rem; font-weight: bold; color: #667eea; }
+    .stat-label { color: #666; font-size: 0.75rem; }
+    .add-form { display: flex; flex-direction: column; gap: 10px; }
+    input, textarea {
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 16px;
+      -webkit-appearance: none;
+    }
+    input:focus, textarea:focus { outline: none; border-color: #667eea; }
+    textarea { resize: none; min-height: 50px; }
+    button {
+      padding: 12px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active { opacity: 0.9; transform: scale(0.98); }
+    button:disabled { opacity: 0.5; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 0.9rem;
+    }
+    .tab.active { background: white; color: #667eea; }
+    .hidden { display: none !important; }
+    .vocab-list { list-style: none; }
+    .vocab-item { padding: 14px 0; border-bottom: 1px solid #eee; }
+    .vocab-item:last-child { border-bottom: none; }
+    .vocab-header { display: flex; justify-content: space-between; align-items: center; }
+    .vocab-word { font-weight: 600; color: #333; font-size: 1.1rem; }
+    .vocab-meaning { color: #555; font-size: 0.9rem; margin-top: 6px; padding: 8px; background: #e8f4fd; border-radius: 6px; }
+    .vocab-date { color: #999; font-size: 0.75rem; margin-top: 6px; }
+    .next-review { background: #e8f5e9; color: #2e7d32; padding: 4px 8px; border-radius: 12px; font-size: 0.7rem; }
+    .speak-btn { background: none; border: none; font-size: 1.2rem; padding: 4px 8px; }
+    .review-card { text-align: center; padding: 30px 20px; }
+    .review-word { font-size: 2rem; font-weight: bold; color: #333; margin-bottom: 10px; }
+    .review-meaning { color: #555; font-size: 1rem; margin-bottom: 16px; padding: 12px; background: #e8f4fd; border-radius: 8px; text-align: left; }
+    .review-examples { text-align: left; margin-bottom: 16px; }
+    .review-examples h4 { color: #667eea; font-size: 0.9rem; margin-bottom: 8px; }
+    .review-examples ul { padding-left: 20px; color: #555; font-size: 0.9rem; }
+    .review-examples li { margin-bottom: 6px; }
+    .review-similar { text-align: left; margin-bottom: 20px; padding: 12px; background: #f0f0f0; border-radius: 8px; }
+    .review-similar h4 { color: #667eea; font-size: 0.9rem; margin-bottom: 6px; }
+    .review-similar p { color: #555; font-size: 0.85rem; line-height: 1.5; }
+    .no-data { text-align: center; padding: 30px; color: #666; }
+    .no-data .emoji { font-size: 2.5rem; margin-bottom: 12px; }
+    .alert { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; }
+    .alert-success { background: #e8f5e9; color: #2e7d32; }
+    .alert-error { background: #ffebee; color: #c62828; }
+    details { margin-top: 10px; }
+    summary { color: #667eea; font-size: 0.85rem; cursor: pointer; }
+    .details-content { margin-top: 8px; padding: 10px; background: #f8f9fa; border-radius: 8px; font-size: 0.85rem; }
+    .details-content ul { padding-left: 18px; margin: 6px 0; }
+    .details-content li { margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📚 English Memory</h1>
+      <p>Learn vocabulary with spaced repetition</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('home')">Home</button>
+      <button class="tab" onclick="showTab('review')">Review</button>
+      <button class="tab" onclick="showTab('vocab')">Words</button>
+    </div>
+
+    <div id="home-tab">
+      <div class="card">
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-value" id="today-count">0/3</div>
+            <div class="stat-label">Added Today</div>
+          </div>
+          <div class="stat">
+            <div class="stat-value" id="total-words">0</div>
+            <div class="stat-label">Total</div>
+          </div>
+          <div class="stat">
+            <div class="stat-value" id="due-today">0</div>
+            <div class="stat-label">Due Today</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>➕ Add New Word</h2>
+        <div id="add-alert"></div>
+        <form class="add-form" onsubmit="addWord(event)">
+          <input type="text" id="word-input" placeholder="Enter word..." required>
+          <textarea id="notes-input" placeholder="Notes (optional)"></textarea>
+          <button type="submit" id="add-btn">Add Word</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="review-tab" class="hidden">
+      <div class="card" id="review-content">
+        <div class="no-data"><div class="emoji">⏳</div><p>Loading...</p></div>
+      </div>
+    </div>
+
+    <div id="vocab-tab" class="hidden">
+      <div class="card">
+        <h2>📖 All Words</h2>
+        <ul class="vocab-list" id="vocab-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Constants
+    const EBBINGHAUS = [1, 2, 4, 7, 15, 30];
+    const MAX_DAILY = 3;
+
+    // Storage keys
+    const VOCAB_KEY = 'english_memory_vocab';
+    const SCHEDULE_KEY = 'english_memory_schedule';
+
+    // State
+    let vocabulary = [];
+    let schedule = { sessions: [], lastCheck: getTodayStr() };
+
+    // Utility functions
+    function getTodayStr() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function addDays(dateStr, days) {
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    function formatDate(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function uuid() {
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
+    // Storage
+    function saveData() {
+      localStorage.setItem(VOCAB_KEY, JSON.stringify(vocabulary));
+      localStorage.setItem(SCHEDULE_KEY, JSON.stringify(schedule));
+    }
+
+    function loadData() {
+      try {
+        const v = localStorage.getItem(VOCAB_KEY);
+        const s = localStorage.getItem(SCHEDULE_KEY);
+        if (v) vocabulary = JSON.parse(v);
+        if (s) schedule = JSON.parse(s);
+      } catch (e) { console.error('Load error:', e); }
+    }
+
+    // Dictionary API
+    async function fetchDefinition(word) {
+      try {
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data[0];
+      } catch { return null; }
+    }
+
+    // Core functions
+    function getDailyCount() {
+      const today = getTodayStr();
+      return vocabulary.filter(v => v.entryDate === today).length;
+    }
+
+    function checkPostponement() {
+      const today = getTodayStr();
+      const lastCheck = schedule.lastCheck || today;
+      let daysMissed = 0;
+      
+      let checkDate = addDays(lastCheck, 1);
+      while (checkDate < today) {
+        const hasPending = schedule.sessions.some(s => s.scheduledDate === checkDate && !s.completed);
+        if (hasPending) daysMissed++;
+        checkDate = addDays(checkDate, 1);
+      }
+      
+      if (daysMissed > 0) {
+        schedule.sessions.forEach(s => {
+          if (!s.completed) s.scheduledDate = addDays(s.scheduledDate, daysMissed);
+        });
+      }
+      schedule.lastCheck = today;
+      saveData();
+    }
+
+    async function addWord(e) {
+      e.preventDefault();
+      const word = document.getElementById('word-input').value.trim();
+      const notes = document.getElementById('notes-input').value.trim();
+      
+      if (!word) return;
+      if (getDailyCount() >= MAX_DAILY) {
+        showAlert('add-alert', 'Daily limit reached (3 words)', 'error');
+        return;
+      }
+
+      // Show loading
+      document.getElementById('add-btn').disabled = true;
+      document.getElementById('add-btn').textContent = 'Adding...';
+
+      // Fetch definition
+      let meaning = '', examples = [], similar = '';
+      const dict = await fetchDefinition(word);
+      if (dict && dict.meanings) {
+        const m = dict.meanings[0];
+        const defs = m.definitions.slice(0, 2).map(d => d.definition).join('; ');
+        meaning = `(${m.partOfSpeech}) ${defs}`;
+        
+        dict.meanings.forEach(m => m.definitions.forEach(d => {
+          if (d.example && examples.length < 3) examples.push(d.example);
+        }));
+        
+        const syns = [...new Set(dict.meanings.flatMap(m => [...(m.synonyms || []), ...m.definitions.flatMap(d => d.synonyms || [])]))].slice(0, 5);
+        const ants = [...new Set(dict.meanings.flatMap(m => [...(m.antonyms || []), ...m.definitions.flatMap(d => d.antonyms || [])]))].slice(0, 3);
+        if (syns.length) similar += `Synonyms: ${syns.join(', ')}.`;
+        if (ants.length) similar += ` Antonyms: ${ants.join(', ')}.`;
+      }
+
+      const today = getTodayStr();
+      const item = {
+        id: uuid(),
+        content: word,
+        notes: notes || undefined,
+        meaning: meaning || `Look up "${word}" in a dictionary.`,
+        examples: examples.length ? examples : [`Try using "${word}" in a sentence.`],
+        similar: similar || 'No synonyms found.',
+        entryDate: today,
+        createdAt: new Date().toISOString()
+      };
+
+      vocabulary.push(item);
+
+      // Create schedule
+      EBBINGHAUS.forEach(interval => {
+        const existing = schedule.sessions.find(s => s.entryDate === today && s.interval === interval);
+        if (existing) {
+          existing.itemIds.push(item.id);
+        } else {
+          schedule.sessions.push({
+            entryDate: today,
+            scheduledDate: addDays(today, interval),
+            interval,
+            completed: false,
+            itemIds: [item.id]
+          });
+        }
+      });
+
+      saveData();
+      document.getElementById('word-input').value = '';
+      document.getElementById('notes-input').value = '';
+      document.getElementById('add-btn').disabled = false;
+      document.getElementById('add-btn').textContent = 'Add Word';
+      showAlert('add-alert', `Added "${word}"!`, 'success');
+      updateStats();
+    }
+
+    function getNextReview(itemId) {
+      const pending = schedule.sessions
+        .filter(s => !s.completed && s.itemIds.includes(itemId))
+        .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
+      return pending[0]?.scheduledDate || null;
+    }
+
+    function getDueToday() {
+      const today = getTodayStr();
+      return schedule.sessions.filter(s => s.scheduledDate === today && !s.completed);
+    }
+
+    function completeReview(entryDate, interval) {
+      const session = schedule.sessions.find(s => s.entryDate === entryDate && s.interval === interval);
+      if (session) session.completed = true;
+      saveData();
+      loadReview();
+      updateStats();
+    }
+
+    // UI functions
+    function showTab(tab) {
+      document.querySelectorAll('.tab').forEach((t, i) => {
+        t.classList.toggle('active', (tab === 'home' && i === 0) || (tab === 'review' && i === 1) || (tab === 'vocab' && i === 2));
+      });
+      document.getElementById('home-tab').classList.toggle('hidden', tab !== 'home');
+      document.getElementById('review-tab').classList.toggle('hidden', tab !== 'review');
+      document.getElementById('vocab-tab').classList.toggle('hidden', tab !== 'vocab');
+      
+      if (tab === 'review') loadReview();
+      if (tab === 'vocab') loadVocab();
+    }
+
+    function updateStats() {
+      document.getElementById('today-count').textContent = `${getDailyCount()}/${MAX_DAILY}`;
+      document.getElementById('total-words').textContent = vocabulary.length;
+      document.getElementById('due-today').textContent = getDueToday().reduce((sum, s) => sum + s.itemIds.length, 0);
+      document.getElementById('add-btn').disabled = getDailyCount() >= MAX_DAILY;
+    }
+
+    function loadReview() {
+      const container = document.getElementById('review-content');
+      const due = getDueToday();
+      const pending = due.filter(s => !s.completed);
+      
+      if (!pending.length) {
+        container.innerHTML = `<div class="no-data"><div class="emoji">✨</div><p>No reviews due today!</p></div>`;
+        return;
+      }
+
+      const session = pending[0];
+      const items = session.itemIds.map(id => vocabulary.find(v => v.id === id)).filter(Boolean);
+      
+      container.innerHTML = `
+        <div class="review-card">
+          <p style="color:#666;font-size:0.85rem;margin-bottom:16px;">Day ${session.interval} Review • ${items.length} word(s)</p>
+          ${items.map(item => `
+            <div style="margin-bottom:24px;text-align:left;">
+              <div class="review-word" style="text-align:center;">
+                ${item.content}
+                <button class="speak-btn" onclick="speak('${item.content.replace(/'/g, "\\'")}')">🔊</button>
+              </div>
+              <div class="review-meaning">${item.meaning}</div>
+              ${item.examples?.length ? `
+                <div class="review-examples">
+                  <h4>📝 Examples</h4>
+                  <ul>${item.examples.map(e => `<li>${e}</li>`).join('')}</ul>
+                </div>
+              ` : ''}
+              ${item.similar ? `
+                <div class="review-similar">
+                  <h4>🔄 Similar Words</h4>
+                  <p>${item.similar}</p>
+                </div>
+              ` : ''}
+            </div>
+          `).join('')}
+          <button onclick="completeReview('${session.entryDate}', ${session.interval})">✓ Mark as Reviewed</button>
+        </div>
+      `;
+    }
+
+    function loadVocab() {
+      const list = document.getElementById('vocab-list');
+      if (!vocabulary.length) {
+        list.innerHTML = '<li class="no-data">No words yet. Add some!</li>';
+        return;
+      }
+
+      list.innerHTML = vocabulary.slice().reverse().map(item => {
+        const next = getNextReview(item.id);
+        return `
+          <li class="vocab-item">
+            <div class="vocab-header">
+              <span class="vocab-word">${item.content} <button class="speak-btn" onclick="speak('${item.content.replace(/'/g, "\\'")}')">🔊</button></span>
+              <span class="next-review">${next ? formatDate(next) : 'Done'}</span>
+            </div>
+            <div class="vocab-meaning">${item.meaning}</div>
+            <details>
+              <summary>📝 Examples & Similar</summary>
+              <div class="details-content">
+                <ul>${item.examples?.map(e => `<li>${e}</li>`).join('') || ''}</ul>
+                <p><strong>Similar:</strong> ${item.similar || 'N/A'}</p>
+              </div>
+            </details>
+            <div class="vocab-date">Added: ${formatDate(item.entryDate)}</div>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function speak(text) {
+      if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = 0.9;
+        speechSynthesis.speak(u);
+      }
+    }
+
+    function showAlert(id, msg, type) {
+      const el = document.getElementById(id);
+      el.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+      setTimeout(() => el.innerHTML = '', 3000);
+    }
+
+    // Init
+    loadData();
+    checkPostponement();
+    updateStats();
+
+    // Register SW
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
